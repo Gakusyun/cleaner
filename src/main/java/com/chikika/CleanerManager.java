@@ -4,6 +4,7 @@ import com.chikika.config.CleanerConfig;
 import com.chikika.trash.TrashContainer;
 import com.chikika.trash.TrashData;
 import com.chikika.trash.TrashMenu;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -110,9 +111,7 @@ public final class CleanerManager {
 			if (hasItemsToClean(tickingServer)) {
 				long remainingTicks = Math.max(0L, cleanupAt - ticksSinceCleanup);
 				long remainingSeconds = Math.max(1L, (remainingTicks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
-				broadcast(tickingServer, Component.literal(
-					"§e[清洁工] 公共垃圾桶将在 " + remainingSeconds + " 秒后清理并刷新，可使用 /trash 查看。"
-				));
+				broadcast(tickingServer, ChatFormatting.YELLOW, "cleaner.warning", remainingSeconds);
 			}
 		}
 
@@ -180,18 +179,15 @@ public final class CleanerManager {
 		saveTrashNow();
 
 		for (ServerPlayer player : closedPlayers) {
-			player.sendSystemMessage(Component.literal("§e[清洁工] 公共垃圾桶已刷新，请使用 /trash 重新打开。"));
+			player.sendSystemMessage(CleanerTranslations.component(player, "cleaner.trash_refreshed").withStyle(ChatFormatting.YELLOW));
 		}
 
 		if (oldTrashHadItems || cleanedEntities > 0) {
-			String message;
 			if (cleanedEntities > 0) {
-				message = "§a[清洁工] 已清理 " + cleanedEntities + " 个掉落物，" + merged.size()
-					+ " 组物品已放入公共垃圾桶，可使用 /trash 领取。";
+				broadcast(currentServer, ChatFormatting.GREEN, "cleaner.cleanup_finished_with_items", cleanedEntities, merged.size());
 			} else {
-				message = "§a[清洁工] 上一轮公共垃圾桶中未被领取的物品已清空。";
+				broadcast(currentServer, ChatFormatting.GREEN, "cleaner.cleanup_cleared_previous");
 			}
-			broadcast(currentServer, Component.literal(message));
 			Cleaner.LOGGER.info(
 				"Cleanup finished: cleaned_entities={}, stored_stacks={}, cleared_previous_trash={}",
 				cleanedEntities, merged.size(), oldTrashHadItems
@@ -203,14 +199,14 @@ public final class CleanerManager {
 
 	public static void openTrash(ServerPlayer player, int requestedPage) {
 		if (!isReady()) {
-			player.sendSystemMessage(Component.literal("§c公共垃圾桶尚未准备好。"));
+			player.sendSystemMessage(CleanerTranslations.component(player, "cleaner.not_ready").withStyle(ChatFormatting.RED));
 			return;
 		}
 
 		int pageCount = trash.getPageCount();
 		int page = Math.max(1, Math.min(requestedPage, pageCount));
 		TrashContainer container = new TrashContainer(trash, page - 1, CleanerManager::saveTrashNow);
-		Component title = Component.literal("公共垃圾桶 (第 " + page + "/" + pageCount + " 页)");
+		Component title = CleanerTranslations.component(player, "cleaner.trash.title", page, pageCount);
 
 		player.openMenu(new SimpleMenuProvider(
 			(containerId, inventory, menuPlayer) -> new TrashMenu(containerId, inventory, container),
@@ -282,9 +278,9 @@ public final class CleanerManager {
 		return result;
 	}
 
-	private static void broadcast(MinecraftServer currentServer, Component message) {
+	private static void broadcast(MinecraftServer currentServer, ChatFormatting color, String key, Object... args) {
 		for (ServerPlayer player : currentServer.getPlayerList().getPlayers()) {
-			player.sendSystemMessage(message);
+			player.sendSystemMessage(CleanerTranslations.component(player, key, args).withStyle(color));
 		}
 	}
 }

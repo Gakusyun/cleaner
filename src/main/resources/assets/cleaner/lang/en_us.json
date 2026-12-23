@@ -1,0 +1,11 @@
+{
+  "cleaner.trash.title": "Public Trash (Page %s/%s)",
+  "cleaner.not_ready": "The public trash is not ready yet.",
+  "cleaner.warning": "[Cleaner] The public trash will be cleaned and refreshed in %s seconds. Use /trash to view.",
+  "cleaner.trash_refreshed": "[Cleaner] The public trash has been refreshed. Use /trash to reopen it.",
+  "cleaner.cleanup_finished_with_items": "[Cleaner] Cleaned %s dropped items; %s stacks were placed in the public trash. Use /trash to claim them.",
+  "cleaner.cleanup_cleared_previous": "[Cleaner] Unclaimed items from the previous public trash cycle were cleared.",
+  "cleaner.command.now.success": "Cleanup executed; cleaned %s dropped items.",
+  "cleaner.command.reload.success": "Cleaner configuration reloaded.",
+  "cleaner.command.player_only": "Only players can use /trash."
+}
