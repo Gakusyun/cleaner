@@ -20,6 +20,8 @@ public final class CleanerConfig {
 	public static final int DEFAULT_INTERVAL_SECONDS = 300;
 	public static final int DEFAULT_WARNING_SECONDS = 10;
 	public static final int MIN_INTERVAL_SECONDS = 10;
+	// Vanilla item entities despawn after 6000 ticks (300 seconds); cleaning later would miss them.
+	public static final int MAX_INTERVAL_SECONDS = 300;
 
 	public boolean enabled = true;
 	public int intervalSeconds = DEFAULT_INTERVAL_SECONDS;
@@ -70,7 +72,7 @@ public final class CleanerConfig {
 	}
 
 	public void normalize() {
-		intervalSeconds = Math.max(MIN_INTERVAL_SECONDS, intervalSeconds);
+		intervalSeconds = Math.max(MIN_INTERVAL_SECONDS, Math.min(intervalSeconds, MAX_INTERVAL_SECONDS));
 		warningSeconds = Math.max(0, Math.min(warningSeconds, intervalSeconds));
 	}
 

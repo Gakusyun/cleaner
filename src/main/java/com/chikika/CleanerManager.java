@@ -22,6 +22,9 @@ import java.util.List;
  */
 public final class CleanerManager {
 	private static final int TICKS_PER_SECOND = 20;
+	// Finish a couple of ticks before vanilla's 6000-tick item despawn so drops from the
+	// start of the cycle cannot be discarded by vanilla just before our cleanup runs.
+	private static final long CLEANUP_SAFETY_MARGIN_TICKS = 2;
 
 	private static MinecraftServer server;
 	private static CleanerConfig config;
@@ -97,14 +100,15 @@ public final class CleanerManager {
 		}
 
 		long intervalTicks = (long) config.intervalSeconds * TICKS_PER_SECOND;
+		long cleanupAt = Math.max(1L, intervalTicks - CLEANUP_SAFETY_MARGIN_TICKS);
 		long warningTicks = (long) config.warningSeconds * TICKS_PER_SECOND;
 
 		ticksSinceCleanup++;
 
-		if (warningTicks > 0 && !warningSent && ticksSinceCleanup >= intervalTicks - warningTicks) {
+		if (warningTicks > 0 && !warningSent && ticksSinceCleanup >= Math.max(0L, cleanupAt - warningTicks)) {
 			warningSent = true;
 			if (hasItemsToClean(tickingServer)) {
-				long remainingTicks = Math.max(0L, intervalTicks - ticksSinceCleanup);
+				long remainingTicks = Math.max(0L, cleanupAt - ticksSinceCleanup);
 				long remainingSeconds = Math.max(1L, (remainingTicks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND);
 				broadcast(tickingServer, Component.literal(
 					"§e[清洁工] 公共垃圾桶将在 " + remainingSeconds + " 秒后清理并刷新，可使用 /trash 查看。"
@@ -112,7 +116,7 @@ public final class CleanerManager {
 			}
 		}
 
-		if (ticksSinceCleanup >= intervalTicks) {
+		if (ticksSinceCleanup >= cleanupAt) {
 			performCleanup(tickingServer);
 			ticksSinceCleanup = 0;
 			warningSent = false;
