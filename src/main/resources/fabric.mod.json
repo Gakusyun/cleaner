@@ -3,32 +3,18 @@
 	"id": "cleaner",
 	"version": "${version}",
 	"name": "Cleaner",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "定时清理地面掉落物到全服共享的公共垃圾桶，玩家可通过 /trash 取用。",
 	"authors": [
-		"Me!"
+		"chikika"
 	],
-	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
-	},
 	"license": "CC0-1.0",
 	"icon": "assets/cleaner/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
 			"com.chikika.Cleaner"
-		],
-		"client": [
-			"com.chikika.client.CleanerClient"
 		]
 	},
-	"mixins": [
-		"cleaner.mixins.json",
-		{
-			"config": "cleaner.client.mixins.json",
-			"environment": "client"
-		}
-	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.4.1",
