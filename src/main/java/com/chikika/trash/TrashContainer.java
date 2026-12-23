@@ -6,12 +6,14 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A page-sized view of {@link TrashData} used by the trash menu.
- * Insertion is never supported; only removal from the underlying data is allowed.
+ * Items can be both taken from and placed into the public trash.
  */
 public final class TrashContainer implements Container {
 	private final TrashData data;
 	private final int pageIndex;
 	private final Runnable onChanged;
+	private int batchDepth;
+	private boolean savePending;
 
 	public TrashContainer(TrashData data, int pageIndex, Runnable onChanged) {
 		this.data = data;
@@ -78,15 +80,18 @@ public final class TrashContainer implements Container {
 			return;
 		}
 
+		int globalIndex = globalIndex(slot);
 		if (stack.isEmpty()) {
-			int globalIndex = globalIndex(slot);
 			ItemStack current = data.getStack(globalIndex);
 			data.setStack(globalIndex, ItemStack.EMPTY);
 			if (!current.isEmpty()) {
 				markChanged();
 			}
+			return;
 		}
-		// Non-empty stacks are intentionally ignored: the public trash is take-only.
+
+		data.setStack(globalIndex, stack);
+		markChanged();
 	}
 
 	@Override
@@ -101,21 +106,43 @@ public final class TrashContainer implements Container {
 
 	@Override
 	public boolean canPlaceItem(int slot, ItemStack stack) {
-		return false;
+		return slot >= 0 && slot < TrashData.SLOTS_PER_PAGE;
 	}
 
 	@Override
 	public void clearContent() {
+		boolean changed = false;
 		for (int i = 0; i < TrashData.SLOTS_PER_PAGE; i++) {
 			if (!getItem(i).isEmpty()) {
 				data.setStack(globalIndex(i), ItemStack.EMPTY);
+				changed = true;
 			}
 		}
-		markChanged();
+		if (changed) {
+			markChanged();
+		}
+	}
+
+	public void beginChangeBatch() {
+		batchDepth++;
+	}
+
+	public void endChangeBatch() {
+		if (batchDepth > 0) {
+			batchDepth--;
+		}
+		if (batchDepth == 0 && savePending) {
+			savePending = false;
+			onChanged.run();
+		}
 	}
 
 	public void markChanged() {
 		data.setDirty();
+		if (batchDepth > 0) {
+			savePending = true;
+			return;
+		}
 		onChanged.run();
 	}
 }
